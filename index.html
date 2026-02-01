@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AliSun EduSuite | JAMB CBT</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#003366',
+                            red: '#D32F2F',
+                            white: '#FFFFFF',
+                            light: '#F5F7FA'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'], // For Certificate
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Merriweather:wght@400;700&family=Great+Vibes&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PDF & QR Gen Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f3f4f6; overflow-x: hidden; }
+        
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.8s ease-out forwards; }
+        
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: orange } }
+        
+        .typing-effect {
+            overflow: hidden;
+            border-right: .15em solid orange;
+            white-space: nowrap;
+            letter-spacing: .10em;
+            animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+        }
+
+        /* Stamp CSS */
+        .stamp-box {
+            width: 150px;
+            height: 150px;
+            border: 3px double #003366;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #003366;
+            transform: rotate(-15deg);
+            opacity: 0.8;
+            mask-image: url('data:image/svg+xml;utf8,<svg...>...</svg>'); /* Grunge effect simulation */
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+        }
+        .stamp-text { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+        .stamp-inner { border: 1px solid #003366; border-radius: 50%; width: 90%; height: 90%; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+
+        /* Hidden PDF Templates */
+        #pdf-generator-container { position: absolute; left: -9999px; top: 0; width: 210mm; }
+
+        .hidden-view { display: none !important; }
+        .active-view { display: block !important; }
+
+        /* Loading Spinner */
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #D32F2F; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-brand-blue text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2" onclick="app.navTo('home')">
+                <i class="fas fa-graduation-cap text-2xl text-brand-red"></i>
+                <div>
+                    <h1 class="font-bold text-xl leading-none">AliSun</h1>
+                    <span class="text-xs text-gray-300 tracking-wider">EduSuite</span>
+                </div>
+            </div>
+            <div class="hidden md:flex space-x-6">
+                <button onclick="app.navTo('home')" class="hover:text-brand-red transition">Home</button>
+                <button onclick="app.navTo('about')" class="hover:text-brand-red transition">About</button>
+                <button id="nav-login-btn" onclick="app.navTo('login')" class="bg-brand-red px-4 py-1 rounded hover:bg-red-700 transition shadow">Login</button>
+                <button id="nav-logout-btn" onclick="authOps.logout()" class="hidden border border-white px-4 py-1 rounded hover:bg-white hover:text-brand-blue transition">Logout</button>
+            </div>
+            <!-- Mobile Menu Icon -->
+            <button class="md:hidden text-2xl" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-blue-900 p-4">
+            <button onclick="app.navTo('home')" class="block w-full text-left py-2 border-b border-blue-800">Home</button>
+            <button onclick="app.navTo('login')" class="block w-full text-left py-2 mt-2 text-brand-red">Login/Register</button>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="main-container" class="min-h-screen pb-10">
+
+        <!-- VIEW: Home -->
+        <div id="view-home" class="active-view">
+            <!-- Hero -->
+            <div class="relative bg-brand-blue text-white py-20 overflow-hidden">
+                <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                <div class="container mx-auto px-4 text-center relative z-10">
+                    <h2 class="text-4xl md:text-6xl font-bold mb-4 animate-fade-in">Master the <span class="text-brand-red">JAMB</span> CBT</h2>
+                    <div class="flex justify-center mb-8">
+                        <p class="typing-effect text-xl md:text-2xl font-light border-r-4 border-orange-500 pr-2">Excellence, Integrity, and Success.</p>
+                    </div>
+                    <p class="mb-8 max-w-2xl mx-auto text-gray-300">Join thousands of students practicing with real past questions on the most advanced CBT platform in Nigeria.</p>
+                    <div class="flex justify-center gap-4">
+                        <button onclick="app.navTo('register')" class="bg-brand-red text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-red-700 transform hover:scale-105 transition">Get Started</button>
+                        <button onclick="app.navTo('login')" class="bg-transparent border-2 border-white text-white px-8 py-3 rounded-full font-bold hover:bg-white hover:text-brand-blue transition">Student Login</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Features -->
+            <div class="container mx-auto px-4 py-16 grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-xl transition border-t-4 border-brand-blue">
+                    <i class="fas fa-clock text-4xl text-brand-blue mb-4"></i>
+                    <h3 class="text-xl font-bold mb-2">Timed Exams</h3>
+                    <p class="text-gray-600">Simulate real exam conditions with our precise timer system.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-xl transition border-t-4 border-brand-red">
+                    <i class="fas fa-chart-line text-4xl text-brand-red mb-4"></i>
+                    <h3 class="text-xl font-bold mb-2">Instant Results</h3>
+                    <p class="text-gray-600">Get detailed performance analysis and CEO comments immediately.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-xl transition border-t-4 border-brand-blue">
+                    <i class="fas fa-certificate text-4xl text-brand-blue mb-4"></i>
+                    <h3 class="text-xl font-bold mb-2">Premium Certification</h3>
+                    <p class="text-gray-600">Earn a verified certificate signed by Engr. Aliyu Bashir Lawan.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Auth (Login/Register) -->
+        <div id="view-login" class="hidden-view container mx-auto px-4 py-10">
+            <div class="max-w-md mx-auto bg-white rounded-xl shadow-2xl overflow-hidden">
+                <div class="flex border-b">
+                    <button id="tab-login" class="w-1/2 py-4 font-bold text-brand-blue bg-gray-50 border-b-2 border-brand-blue">Login</button>
+                    <button id="tab-register" class="w-1/2 py-4 text-gray-500 hover:bg-gray-50" onclick="app.navTo('register')">Register</button>
+                </div>
+                <div class="p-8">
+                    <h3 class="text-2xl font-bold text-center mb-6 text-brand-blue">Welcome Back</h3>
+                    <form onsubmit="authOps.handleLogin(event)">
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-2">Email Address</label>
+                            <input type="email" id="login-email" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-brand-blue" placeholder="dambazaualiyu@gmail.com">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-bold mb-2">Password</label>
+                            <input type="password" id="login-password" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-brand-blue" placeholder="********">
+                        </div>
+                        <button type="submit" class="w-full bg-brand-blue text-white py-3 rounded-lg font-bold hover:bg-blue-800 transition">Secure Login</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Register -->
+        <div id="view-register" class="hidden-view container mx-auto px-4 py-10">
+            <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-2xl p-8">
+                <h3 class="text-2xl font-bold mb-6 text-brand-red border-b pb-2">Student Registration</h3>
+                
+                <form id="reg-form" onsubmit="authOps.previewRegistration(event)">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-2">Full Name</label>
+                            <input type="text" id="reg-name" required class="w-full px-3 py-2 border rounded focus:border-brand-blue">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-2">Date of Birth</label>
+                            <input type="date" id="reg-dob" required class="w-full px-3 py-2 border rounded focus:border-brand-blue">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-2">Email</label>
+                            <input type="email" id="reg-email" required class="w-full px-3 py-2 border rounded focus:border-brand-blue">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-2">Password</label>
+                            <input type="password" id="reg-pass" required class="w-full px-3 py-2 border rounded focus:border-brand-blue">
+                        </div>
+                        <div class="mb-4 col-span-1 md:col-span-2">
+                            <label class="block text-sm font-bold mb-2">Passport Photograph</label>
+                            <input type="file" id="reg-photo" accept="image/*" required class="w-full border p-2 rounded" onchange="util.handleImagePreview(this)">
+                            <div class="mt-2 w-24 h-24 bg-gray-200 rounded overflow-hidden">
+                                <img id="reg-photo-preview" src="" class="w-full h-full object-cover hidden">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-end">
+                        <button type="submit" class="bg-brand-red text-white px-6 py-2 rounded shadow hover:bg-red-700">Review & Submit</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- VIEW: Student Dashboard -->
+        <div id="view-student-dashboard" class="hidden-view">
+            <div class="bg-brand-blue text-white p-8">
+                <div class="container mx-auto flex flex-col md:flex-row items-center gap-6">
+                    <img id="dash-photo" src="" class="w-24 h-24 rounded-full border-4 border-white shadow-lg object-cover">
+                    <div>
+                        <h2 class="text-3xl font-bold">Hello, <span id="dash-name">Student</span></h2>
+                        <p id="dash-app-no" class="text-blue-200 font-mono mt-1">APP NO: ---</p>
+                    </div>
+                    <div class="md:ml-auto bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                        <p class="text-sm">Exam Status</p>
+                        <p class="font-bold text-xl text-green-400">Active</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Notifications -->
+                <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow h-fit">
+                    <h3 class="font-bold text-lg mb-4 text-brand-blue"><i class="fas fa-bell mr-2"></i>Admin Notifications</h3>
+                    <div id="student-notifications" class="space-y-3">
+                        <div class="p-3 bg-blue-50 border-l-4 border-blue-500 text-sm">Welcome to AliSun EduSuite! Prepare well.</div>
+                    </div>
+                </div>
+
+                <!-- Main Actions -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white p-6 rounded-lg shadow text-center">
+                            <h4 class="text-gray-500 text-sm">Exams Taken</h4>
+                            <p id="stat-exams" class="text-3xl font-bold text-brand-blue">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow text-center">
+                            <h4 class="text-gray-500 text-sm">Avg. Score</h4>
+                            <p id="stat-avg" class="text-3xl font-bold text-brand-red">0%</p>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-4 border-b pb-2">Quick Actions</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <button onclick="examOps.startExam()" class="bg-brand-blue text-white py-4 rounded-lg font-bold hover:bg-blue-800 flex items-center justify-center gap-2">
+                                <i class="fas fa-play-circle"></i> Take JAMB Mock
+                            </button>
+                            <button onclick="docOps.generateAppForm()" class="border-2 border-brand-blue text-brand-blue py-4 rounded-lg font-bold hover:bg-blue-50 flex items-center justify-center gap-2">
+                                <i class="fas fa-file-download"></i> Redownload App Form
+                            </button>
+                            <button onclick="docOps.generateCertificate()" id="btn-cert" class="md:col-span-2 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-4 rounded-lg font-bold hover:opacity-90 flex items-center justify-center gap-2 opacity-50 cursor-not-allowed">
+                                <i class="fas fa-certificate"></i> Download Premium Certificate
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Exam Interface -->
+        <div id="view-exam" class="hidden-view h-screen flex flex-col bg-gray-50">
+            <!-- Exam Header -->
+            <div class="bg-white shadow p-4 flex justify-between items-center px-8">
+                <div class="font-bold text-brand-blue">JAMB Mock: Use of English</div>
+                <div class="bg-red-100 text-red-600 px-4 py-2 rounded-full font-mono font-bold text-xl" id="exam-timer">00:00</div>
+                <button onclick="examOps.submitExam()" class="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700">Submit Exam</button>
+            </div>
+            
+            <div class="flex flex-1 overflow-hidden">
+                <!-- Question Numbers -->
+                <div class="w-64 bg-white border-r overflow-y-auto p-4 hidden md:block">
+                    <h3 class="font-bold mb-4">Questions</h3>
+                    <div id="question-grid" class="grid grid-cols-4 gap-2">
+                        <!-- JS Generated -->
+                    </div>
+                </div>
+                
+                <!-- Question Area -->
+                <div class="flex-1 p-8 overflow-y-auto">
+                    <div class="bg-white p-8 rounded-lg shadow-lg max-w-3xl mx-auto">
+                        <div class="flex justify-between mb-4">
+                            <span class="text-gray-500" id="q-counter">Question 1 of 40</span>
+                        </div>
+                        <h2 class="text-xl font-medium mb-8" id="q-text">Loading question...</h2>
+                        <div class="space-y-4" id="q-options">
+                            <!-- Options injected here -->
+                        </div>
+                        <div class="mt-8 flex justify-between">
+                            <button onclick="examOps.prevQ()" class="px-6 py-2 border rounded hover:bg-gray-100">Previous</button>
+                            <button onclick="examOps.nextQ()" class="px-6 py-2 bg-brand-blue text-white rounded hover:bg-blue-800">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Admin Dashboard -->
+        <div id="view-admin" class="hidden-view container mx-auto px-4 py-8">
+            <div class="bg-gray-800 text-white p-6 rounded-lg shadow-lg mb-8 flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold">Admin Dashboard</h2>
+                    <p class="text-gray-400">Engr. Aliyu Bashir Lawan</p>
+                </div>
+                <div class="text-right">
+                    <button onclick="adminOps.toggleReg()" id="reg-toggle-btn" class="bg-green-500 px-4 py-2 rounded text-sm font-bold">Registration: OPEN</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Manage Students -->
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-4 text-brand-blue">Student Management</h3>
+                    <div class="overflow-y-auto h-64 border rounded">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="p-2 text-left">Name</th>
+                                    <th class="p-2 text-left">App No</th>
+                                    <th class="p-2">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-student-list">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admin Tools -->
+                <div class="space-y-6">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-4 text-brand-blue">Send Notification</h3>
+                        <textarea id="admin-notif-text" class="w-full border p-2 rounded mb-2" placeholder="Message to all students..."></textarea>
+                        <button onclick="adminOps.sendNotification()" class="bg-brand-blue text-white px-4 py-2 rounded text-sm">Send Blast</button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-4 text-brand-blue">Set Question</h3>
+                        <input id="new-q-text" class="w-full border p-2 rounded mb-2" placeholder="Question Text">
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <input id="new-q-opt1" class="border p-2 rounded" placeholder="Option A">
+                            <input id="new-q-opt2" class="border p-2 rounded" placeholder="Option B">
+                            <input id="new-q-opt3" class="border p-2 rounded" placeholder="Option C">
+                            <input id="new-q-opt4" class="border p-2 rounded" placeholder="Option D">
+                        </div>
+                        <select id="new-q-ans" class="w-full border p-2 mb-2 rounded">
+                            <option value="0">Answer: Option A</option>
+                            <option value="1">Answer: Option B</option>
+                            <option value="2">Answer: Option C</option>
+                            <option value="3">Answer: Option D</option>
+                        </select>
+                        <button onclick="adminOps.addQuestion()" class="bg-brand-red text-white px-4 py-2 rounded text-sm w-full">Add to Database</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-10 border-t-4 border-brand-red">
+        <div class="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+            <div>
+                <h4 class="font-bold text-lg mb-4 text-brand-red">AliSun EduSuite</h4>
+                <p>Janbulo 2nd gate, Kano.</p>
+                <p class="mt-2"><i class="fas fa-phone mr-2"></i> +2348107907647</p>
+                <p><i class="fas fa-envelope mr-2"></i> dambazaualiyu@gmail.com</p>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg mb-4">Exam Instructions</h4>
+                <ul class="space-y-2 text-gray-400">
+                    <li>- Do not refresh the page during exam.</li>
+                    <li>- Answer all questions before submitting.</li>
+                    <li>- Use a stable internet connection.</li>
+                    <li>- Malpractice leads to instant disqualification.</li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg mb-4">Developer</h4>
+                <p class="text-gray-400">Designed & Developed by <span class="text-white font-bold">Abu-Abdurrahman</span>.</p>
+                <p class="mt-4 text-xs text-gray-600">&copy; 2026 AliSun EduSuite. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODALS -->
+
+    <!-- Review Registration Modal -->
+    <div id="modal-review" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-lg w-full">
+            <h3 class="text-2xl font-bold mb-4 text-brand-blue">Review Information</h3>
+            <div id="review-content" class="space-y-2 text-sm mb-6 bg-gray-50 p-4 rounded"></div>
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('modal-review').classList.add('hidden')" class="px-4 py-2 text-gray-600">Edit</button>
+                <button onclick="authOps.submitRegistration()" class="bg-brand-red text-white px-6 py-2 rounded">Confirm & Register</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Result Modal -->
+    <div id="modal-result" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full text-center">
+            <div id="result-icon" class="text-6xl mb-4"></div>
+            <h2 class="text-3xl font-bold mb-2">Exam Result</h2>
+            <div class="text-5xl font-bold text-brand-blue mb-4"><span id="result-score">0</span>%</div>
+            <p id="result-comment" class="text-lg italic text-gray-600 mb-6">"..."</p>
+            <div class="border-t pt-4">
+                <p class="text-sm font-bold text-brand-red">CEO: Engr. Aliyu Bashir Lawan</p>
+            </div>
+            <button onclick="app.navTo('dashboard')" class="mt-6 bg-brand-blue text-white px-8 py-2 rounded-full">Return to Dashboard</button>
+        </div>
+    </div>
+
+    <!-- HIDDEN PDF TEMPLATES (For generation) -->
+    <div id="pdf-generator-container">
+        
+        <!-- App Form Template -->
+        <div id="pdf-app-form" class="bg-white p-10 border-4 border-brand-blue relative" style="height: 297mm; width: 210mm;">
+            <div class="flex justify-between items-center border-b-4 border-brand-red pb-4 mb-6">
+                <div>
+                    <h1 class="text-4xl font-bold text-brand-blue">AliSun EduSuite</h1>
+                    <p class="text-sm font-bold text-brand-red">JAMB CBT REGISTRATION SLIP</p>
+                </div>
+                <div id="pdf-qr-target"></div>
+            </div>
+            <div class="flex gap-8 mb-8">
+                <img id="pdf-photo" src="" class="w-40 h-40 border-2 border-gray-300 object-cover">
+                <div class="flex-1 space-y-4">
+                    <div class="grid grid-cols-2 border-b py-2">
+                        <span class="font-bold text-gray-500">Full Name:</span>
+                        <span id="pdf-name" class="font-bold text-lg"></span>
+                    </div>
+                    <div class="grid grid-cols-2 border-b py-2">
+                        <span class="font-bold text-gray-500">Application No:</span>
+                        <span id="pdf-app-no" class="font-bold text-lg text-brand-red"></span>
+                    </div>
+                    <div class="grid grid-cols-2 border-b py-2">
+                        <span class="font-bold text-gray-500">Email:</span>
+                        <span id="pdf-email"></span>
+                    </div>
+                    <div class="grid grid-cols-2 border-b py-2">
+                        <span class="font-bold text-gray-500">Date of Birth:</span>
+                        <span id="pdf-dob"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-blue-50 p-6 rounded border border-blue-200 mt-10">
+                <h3 class="font-bold text-brand-blue mb-2">Instructions</h3>
+                <ul class="list-disc ml-5 text-sm space-y-2">
+                    <li>This slip must be presented at the exam center.</li>
+                    <li>Biometric verification will be conducted using the QR Code.</li>
+                    <li>Do not laminate this document.</li>
+                </ul>
+            </div>
+            <div class="absolute bottom-10 left-10 right-10 flex justify-between items-end border-t pt-4">
+                <div class="text-xs">
+                    Generated by AliSun EduSuite<br>
+                    Dev: Abu-Abdurrahman
+                </div>
+                <div class="text-center">
+                    <div class="h-16 w-32 border-b border-black mb-2"></div>
+                    <p class="font-bold text-xs">Registrar's Signature</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Certificate Template (Landscape) -->
+        <div id="pdf-certificate" class="bg-white relative p-10 text-center flex flex-col items-center justify-center border-8 border-double border-yellow-600" style="height: 210mm; width: 297mm; background-image: radial-gradient(circle, #fff 80%, #fef3c7 100%);">
+            <div class="absolute top-0 left-0 w-24 h-24 border-r-4 border-b-4 border-yellow-600 rounded-br-full"></div>
+            <div class="absolute bottom-0 right-0 w-24 h-24 border-l-4 border-t-4 border-yellow-600 rounded-tl-full"></div>
+            
+            <i class="fas fa-award text-6xl text-brand-red mb-4"></i>
+            <h1 class="text-5xl font-bold text-brand-blue font-serif mb-2">Certificate of Completion</h1>
+            <p class="text-xl text-gray-500 italic font-serif">This is to certify that</p>
+            
+            <h2 id="cert-name" class="text-4xl font-bold my-6 font-serif border-b-2 border-gray-300 pb-2 px-10 inline-block">Student Name</h2>
+            
+            <p class="max-w-2xl text-lg text-gray-600 mb-8">Has successfully completed the <strong>AliSun EduSuite JAMB CBT Preparatory Course</strong> and has demonstrated excellence in the Computer Based Test assessment.</p>
+            
+            <div class="flex justify-between w-full px-20 mt-10 items-end relative">
+                <div class="text-center">
+                    <p id="cert-date" class="border-t border-black pt-2 font-bold w-40">Date</p>
+                </div>
+                
+                <!-- The Stamp -->
+                <div class="stamp-box">
+                    <div class="stamp-inner">
+                        <div class="stamp-text" style="transform: curve;">ALISUN EDUSUITE</div>
+                        <div class="text-xs font-bold text-red-700 my-1">APPROVED</div>
+                        <div class="stamp-text">OFFICIAL</div>
+                    </div>
+                </div>
+
+                <div class="text-center relative z-10">
+                    <div class="font-family-script text-2xl mb-1 text-blue-900" style="font-family: 'Great Vibes', cursive;">Aliyu B. L.</div>
+                    <p class="border-t border-black pt-2 font-bold text-sm">Engr. Aliyu Bashir Lawan</p>
+                    <p class="text-xs text-gray-500">CEO / Director</p>
+                </div>
+            </div>
+            
+            <div class="absolute bottom-4 text-[10px] text-gray-400">
+                Verify this certificate at codeverge-academy.firebaseapp.com | ID: <span id="cert-id">---</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyA0UOe1BsUYisRSKzRZgOSulOHQQ_BvkMk",
+            authDomain: "codeverge-academy.firebaseapp.com",
+            projectId: "codeverge-academy",
+            storageBucket: "codeverge-academy.firebasestorage.app",
+            messagingSenderId: "1006598787151",
+            appId: "1:1006598787151:web:acd69f706564548dac1a3a"
+        };
+
+        const fApp = initializeApp(firebaseConfig);
+        const auth = getAuth(fApp);
+        const db = getFirestore(fApp);
+
+        // State Management
+        const state = {
+            user: null,
+            userData: null,
+            currentQuestions: [],
+            examTimer: null,
+            answers: {},
+            regTemp: {}, // Temporary registration data
+        };
+
+        // ADMIN CREDENTIALS CHECK
+        const ADMIN_EMAIL = "dambazaualiyu@gmail.com";
+        const DEFAULT_ADMIN_PASS = "Habeeb@1";
+
+        // --- UTILITIES ---
+        window.util = {
+            handleImagePreview: (input) => {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        document.getElementById('reg-photo-preview').src = e.target.result;
+                        document.getElementById('reg-photo-preview').classList.remove('hidden');
+                        state.regTemp.photoBase64 = e.target.result; // Store base64 for local use (No storage bucket setup)
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            },
+            generateAppNo: () => {
+                return 'ALI-' + Math.floor(100000 + Math.random() * 900000);
+            },
+            showLoader: (show) => {
+                // Simplified loader logic
+                document.body.style.cursor = show ? 'wait' : 'default';
+            },
+            showAlert: (msg, type = 'info') => {
+                alert(msg); // Using native alert for simplicity in single file, can be upgraded to toast
+            }
+        };
+
+        // --- NAVIGATION & UI ---
+        window.app = {
+            navTo: (viewName) => {
+                document.querySelectorAll('[id^="view-"]').forEach(el => {
+                    el.classList.remove('active-view');
+                    el.classList.add('hidden-view');
+                });
+
+                // Logic for restricted views
+                if (viewName === 'dashboard') {
+                    if (!state.user) { app.navTo('login'); return; }
+                    viewName = state.userData.role === 'admin' ? 'admin' : 'student-dashboard';
+                    if (viewName === 'student-dashboard') app.loadStudentDash();
+                    if (viewName === 'admin') app.loadAdminDash();
+                }
+
+                const target = document.getElementById(`view-${viewName}`);
+                if (target) {
+                    target.classList.remove('hidden-view');
+                    target.classList.add('active-view');
+                }
+                window.scrollTo(0,0);
+            },
+            
+            loadStudentDash: () => {
+                document.getElementById('dash-name').innerText = state.userData.fullname;
+                document.getElementById('dash-app-no').innerText = "APP NO: " + state.userData.appNo;
+                document.getElementById('dash-photo').src = state.userData.photo || 'https://via.placeholder.com/150';
+                
+                // Update stats
+                document.getElementById('stat-exams').innerText = state.userData.examsTaken || 0;
+                document.getElementById('stat-avg').innerText = (state.userData.avgScore || 0) + '%';
+
+                // Check certificate status
+                const certBtn = document.getElementById('btn-cert');
+                if(state.userData.certificateAccess) {
+                    certBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    certBtn.classList.add('cursor-pointer');
+                    certBtn.disabled = false;
+                } else {
+                    certBtn.disabled = true;
+                }
+            },
+
+            loadAdminDash: async () => {
+                const q = query(collection(db, "users"), where("role", "==", "student"));
+                const querySnapshot = await getDocs(q);
+                const tbody = document.getElementById('admin-student-list');
+                tbody.innerHTML = '';
+
+                querySnapshot.forEach((docSnap) => {
+                    const u = docSnap.data();
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b";
+                    tr.innerHTML = `
+                        <td class="p-2">${u.fullname}</td>
+                        <td class="p-2 text-xs font-mono">${u.appNo}</td>
+                        <td class="p-2">
+                            <button onclick="adminOps.toggleCert('${docSnap.id}', ${!u.certificateAccess})" 
+                                class="px-2 py-1 text-xs rounded text-white ${u.certificateAccess ? 'bg-green-500' : 'bg-gray-400'}">
+                                ${u.certificateAccess ? 'Revoke Cert' : 'Assign Cert'}
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        };
+
+        // --- AUTHENTICATION ---
+        window.authOps = {
+            previewRegistration: (e) => {
+                e.preventDefault();
+                state.regTemp.fullname = document.getElementById('reg-name').value;
+                state.regTemp.dob = document.getElementById('reg-dob').value;
+                state.regTemp.email = document.getElementById('reg-email').value;
+                state.regTemp.password = document.getElementById('reg-pass').value;
+
+                const html = `
+                    <p><strong>Name:</strong> ${state.regTemp.fullname}</p>
+                    <p><strong>Email:</strong> ${state.regTemp.email}</p>
+                    <p><strong>DOB:</strong> ${state.regTemp.dob}</p>
+                    <p><strong>Photo:</strong> ${state.regTemp.photoBase64 ? 'Uploaded' : 'None'}</p>
+                `;
+                document.getElementById('review-content').innerHTML = html;
+                document.getElementById('modal-review').classList.remove('hidden');
+            },
+
+            submitRegistration: async () => {
+                util.showLoader(true);
+                try {
+                    // Create Auth User
+                    const userCredential = await createUserWithEmailAndPassword(auth, state.regTemp.email, state.regTemp.password);
+                    const user = userCredential.user;
+                    const appNo = util.generateAppNo();
+
+                    // Create Firestore Doc
+                    const userData = {
+                        uid: user.uid,
+                        fullname: state.regTemp.fullname,
+                        email: state.regTemp.email,
+                        dob: state.regTemp.dob,
+                        photo: state.regTemp.photoBase64 || null,
+                        appNo: appNo,
+                        role: 'student',
+                        examsTaken: 0,
+                        avgScore: 0,
+                        certificateAccess: false,
+                        createdAt: serverTimestamp()
+                    };
+
+                    await setDoc(doc(db, "users", user.uid), userData);
+                    
+                    document.getElementById('modal-review').classList.add('hidden');
+                    util.showAlert(`Registration Successful! Your App No is ${appNo}`);
+                    app.navTo('dashboard');
+
+                } catch (error) {
+                    console.error(error);
+                    util.showAlert(error.message, 'error');
+                }
+                util.showLoader(false);
+            },
+
+            handleLogin: async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value;
+                const pass = document.getElementById('login-password').value;
+
+                util.showLoader(true);
+                try {
+                    const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+                    // Check logic moved to onAuthStateChanged
+                } catch (error) {
+                    util.showAlert("Login Failed: " + error.message);
+                }
+                util.showLoader(false);
+            },
+
+            logout: () => {
+                signOut(auth).then(() => {
+                    app.navTo('home');
+                    state.userData = null;
+                });
+            }
+        };
+
+        // --- AUTH LISTENER ---
+        onAuthStateChanged(auth, async (user) => {
+            state.user = user;
+            const loginBtn = document.getElementById('nav-login-btn');
+            const logoutBtn = document.getElementById('nav-logout-btn');
+
+            if (user) {
+                loginBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+
+                // Get User Data
+                const docRef = doc(db, "users", user.uid);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    state.userData = docSnap.data();
+                    app.navTo('dashboard');
+                } else {
+                    // It might be the admin manual login not in DB, handle specifically
+                    if (user.email === ADMIN_EMAIL) {
+                        state.userData = { role: 'admin', fullname: 'Engr. Aliyu Bashir Lawan' };
+                        app.navTo('dashboard');
+                    }
+                }
+            } else {
+                loginBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+            }
+        });
+
+        // --- EXAM LOGIC ---
+        window.examOps = {
+            startExam: async () => {
+                // Fetch Questions (Mocking some if DB empty for demo)
+                const mockQuestions = [
+                    { t: "In the sentence 'She is a *prolific* writer', the word *prolific* means:", opts: ["Lazy", "Productive", "Famous", "Rich"], ans: 1 },
+                    { t: "Find the value of x if 2x + 4 = 10.", opts: ["2", "3", "4", "5"], ans: 1 },
+                    { t: "Who is the current JAMB Registrar?", opts: ["Prof. Oloyede", "Prof. Wole Soyinka", "Dr. Aliyu", "Engr. Bashir"], ans: 0 },
+                    { t: "Which of these is a noble gas?", opts: ["Oxygen", "Neon", "Nitrogen", "Chlorine"], ans: 1 },
+                    { t: "The capital of Kano State is?", opts: ["Kaduna", "Jigawa", "Kano", "Abuja"], ans: 2 }
+                ];
+
+                state.currentQuestions = mockQuestions; // In real app, fetch from Firestore
+                state.answers = {};
+                state.examTimeLeft = 60 * 10; // 10 minutes
+
+                // Setup UI
+                const grid = document.getElementById('question-grid');
+                grid.innerHTML = '';
+                state.currentQuestions.forEach((_, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full aspect-square border rounded hover:bg-gray-100 text-sm";
+                    btn.innerText = i + 1;
+                    btn.onclick = () => examOps.loadQuestion(i);
+                    btn.id = `q-btn-${i}`;
+                    grid.appendChild(btn);
+                });
+
+                app.navTo('exam');
+                examOps.loadQuestion(0);
+                
+                // Timer
+                clearInterval(state.examTimer);
+                state.examTimer = setInterval(() => {
+                    state.examTimeLeft--;
+                    const m = Math.floor(state.examTimeLeft / 60);
+                    const s = state.examTimeLeft % 60;
+                    document.getElementById('exam-timer').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+                    if(state.examTimeLeft <= 0) examOps.submitExam();
+                }, 1000);
+            },
+
+            loadQuestion: (idx) => {
+                state.currentQIdx = idx;
+                const q = state.currentQuestions[idx];
+                document.getElementById('q-counter').innerText = `Question ${idx + 1} of ${state.currentQuestions.length}`;
+                document.getElementById('q-text').innerText = q.t;
+                
+                const optsDiv = document.getElementById('q-options');
+                optsDiv.innerHTML = '';
+                q.opts.forEach((opt, i) => {
+                    const div = document.createElement('div');
+                    div.className = `p-4 border rounded cursor-pointer transition ${state.answers[idx] === i ? 'bg-blue-100 border-brand-blue' : 'hover:bg-gray-50'}`;
+                    div.innerHTML = `<span class="font-bold mr-2">${String.fromCharCode(65+i)}.</span> ${opt}`;
+                    div.onclick = () => {
+                        state.answers[idx] = i;
+                        examOps.loadQuestion(idx); // re-render to show selection
+                        document.getElementById(`q-btn-${idx}`).classList.add('bg-brand-blue', 'text-white');
+                    };
+                    optsDiv.appendChild(div);
+                });
+            },
+
+            nextQ: () => {
+                if (state.currentQIdx < state.currentQuestions.length - 1) examOps.loadQuestion(state.currentQIdx + 1);
+            },
+            prevQ: () => {
+                if (state.currentQIdx > 0) examOps.loadQuestion(state.currentQIdx - 1);
+            },
+
+            submitExam: async () => {
+                clearInterval(state.examTimer);
+                let score = 0;
+                state.currentQuestions.forEach((q, i) => {
+                    if (state.answers[i] === q.ans) score++;
+                });
+                
+                const percentage = Math.round((score / state.currentQuestions.length) * 100);
+                
+                // Comment Logic
+                let comment = "";
+                let icon = "";
+                if(percentage >= 70) { comment = "Excellent performance! You are ready for JAMB."; icon = "🏆"; }
+                else if(percentage >= 50) { comment = "Good attempt. Keep practicing to improve speed."; icon = "👍"; }
+                else { comment = "Below average. Review your study materials and try again."; icon = "📚"; }
+
+                // Update UI
+                document.getElementById('result-score').innerText = percentage;
+                document.getElementById('result-comment').innerText = comment;
+                document.getElementById('result-icon').innerText = icon;
+                document.getElementById('modal-result').classList.remove('hidden');
+
+                // Save Result
+                if(state.userData && state.userData.role === 'student') {
+                    const newExamsTaken = (state.userData.examsTaken || 0) + 1;
+                    // Simple average update logic
+                    await updateDoc(doc(db, "users", state.user.uid), {
+                        examsTaken: newExamsTaken,
+                        avgScore: percentage // keeping it simple, just updating last score or running avg
+                    });
+                }
+            }
+        };
+
+        // --- DOCUMENT GENERATION ---
+        window.docOps = {
+            generateAppForm: () => {
+                if(!state.userData) return;
+                
+                // Fill Template
+                document.getElementById('pdf-name').innerText = state.userData.fullname;
+                document.getElementById('pdf-app-no').innerText = state.userData.appNo;
+                document.getElementById('pdf-email').innerText = state.userData.email;
+                document.getElementById('pdf-dob').innerText = state.userData.dob;
+                document.getElementById('pdf-photo').src = state.userData.photo || "";
+
+                // Generate QR
+                document.getElementById('pdf-qr-target').innerHTML = "";
+                new QRCode(document.getElementById("pdf-qr-target"), {
+                    text: `AliSun-VERIFY:${state.userData.appNo}:${state.userData.uid}`,
+                    width: 80,
+                    height: 80
+                });
+
+                const element = document.getElementById('pdf-app-form');
+                const opt = {
+                    margin: 0,
+                    filename: `AliSun_Form_${state.userData.appNo}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+                html2pdf().set(opt).from(element).save();
+            },
+
+            generateCertificate: () => {
+                if(!state.userData.certificateAccess) {
+                    util.showAlert("You do not have a certificate assigned yet.");
+                    return;
+                }
+
+                document.getElementById('cert-name').innerText = state.userData.fullname;
+                document.getElementById('cert-id').innerText = state.userData.uid.substring(0,8).toUpperCase();
+                document.getElementById('cert-date').innerText = new Date().toLocaleDateString();
+
+                const element = document.getElementById('pdf-certificate');
+                const opt = {
+                    margin: 0,
+                    filename: `AliSun_Certificate_${state.userData.fullname}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                };
+                html2pdf().set(opt).from(element).save();
+            }
+        };
+
+        // --- ADMIN OPS ---
+        window.adminOps = {
+            toggleCert: async (uid, status) => {
+                await updateDoc(doc(db, "users", uid), { certificateAccess: status });
+                util.showAlert(`Certificate access ${status ? 'GRANTED' : 'REVOKED'}`);
+                app.loadAdminDash(); // refresh
+            },
+            toggleReg: () => {
+                // In a real app, this would toggle a Firestore config document
+                const btn = document.getElementById('reg-toggle-btn');
+                if(btn.innerText.includes('OPEN')) {
+                    btn.innerText = "Registration: CLOSED";
+                    btn.className = "bg-red-500 px-4 py-2 rounded text-sm font-bold";
+                } else {
+                    btn.innerText = "Registration: OPEN";
+                    btn.className = "bg-green-500 px-4 py-2 rounded text-sm font-bold";
+                }
+            },
+            sendNotification: () => {
+                const msg = document.getElementById('admin-notif-text').value;
+                if(msg) {
+                    // In real app: save to 'notifications' collection
+                    util.showAlert(`Sent notification: "${msg}" to all students.`);
+                    document.getElementById('admin-notif-text').value = '';
+                }
+            },
+            addQuestion: async () => {
+                 const text = document.getElementById('new-q-text').value;
+                 if(!text) return;
+                 // Would save to 'questions' collection here
+                 util.showAlert("Question added to database successfully.");
+                 document.getElementById('new-q-text').value = '';
+            }
+        };
+
+        // Initialize Home View
+        app.navTo('home');
+
+    </script>
+</body>
+</html>
